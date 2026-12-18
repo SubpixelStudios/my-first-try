@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101810">
+<title>PIXCORE-16 Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#0b100d;--panel:#141d17;--panel2:#1b2820;--line:#304537;--green:#45e36e;--green2:#1c9d43;--text:#e8f5eb;--muted:#9bb1a0}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#17251b 0,#0b100d 55%);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{padding:22px 16px 14px;text-align:center;border-bottom:1px solid var(--line)}
+h1{margin:0;font-size:clamp(25px,5vw,38px);letter-spacing:.08em}h1 span{color:var(--green)}
+header p{margin:6px 0 0;color:var(--muted)}
+main{max-width:1120px;margin:0 auto;padding:18px;display:grid;grid-template-columns:minmax(290px,1fr) minmax(310px,1.12fr);gap:16px}
+.panel{background:linear-gradient(145deg,var(--panel),#101711);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 12px 35px #0004}
+h2{font-size:17px;margin:0 0 12px}.sub{color:var(--muted);font-size:13px;margin:-6px 0 13px}
+.grid-wrap{display:flex;justify-content:center;overflow:auto;padding:8px 0 14px}
+#pixelGrid{display:grid;grid-template-columns:repeat(16, min(4.8vw,27px));grid-template-rows:repeat(16,min(4.8vw,27px));gap:3px;touch-action:none}
+.pixel{width:min(4.8vw,27px);height:min(4.8vw,27px);background:#050806;border:1px solid #29382d;border-radius:3px;cursor:crosshair}
+.pixel.on{background:var(--green);border-color:#9dffb2;box-shadow:0 0 8px #45e36e55}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,.file-label{background:var(--panel2);border:1px solid var(--line);color:var(--text);padding:9px 12px;border-radius:8px;font:inherit;cursor:pointer}
+button:hover,.file-label:hover{border-color:var(--green);background:#223329}
+button.primary{background:#17652f;border-color:#2dbb54}button.primary:hover{background:#1d7d3b}
+button:focus-visible,input:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.swatch{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.swatch.active{border-color:var(--green);box-shadow:0 0 0 1px var(--green)}
+.dot{width:14px;height:14px;border-radius:3px;border:1px solid #78917e}.dot.black{background:#050806}.dot.green{background:var(--green)}
+.legend{color:var(--muted);font-size:12px;margin-top:6px}
+.rowlist{display:grid;gap:6px;max-height:440px;overflow:auto}
+.rowline{display:grid;grid-template-columns:44px minmax(0,1fr) 88px;gap:8px;align-items:center;font-variant-numeric:tabular-nums}
+.rowline label{font-size:12px;color:var(--muted)}
+.rowline input{width:100%;min-width:0;background:#080e0a;border:1px solid var(--line);border-radius:6px;color:var(--text);padding:7px 8px;font:12px ui-monospace,SFMono-Regular,Consolas,monospace}
+.rowline input.decimal{font-size:13px}
+.rowhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 10px}
+.modebar{display:flex;gap:6px;margin-bottom:12px}.modebar button{flex:1}.modebar button.active{border-color:var(--green);background:#1a3b25}
+#status{min-height:20px;color:var(--green);font-size:13px;margin-top:8px}
+.footer{max-width:1120px;margin:0 auto;padding:0 18px 24px;color:var(--muted);font-size:12px}
+.hidden{display:none!important}
+@media(max-width:760px){main{grid-template-columns:1fr;padding:12px}.panel{padding:13px}#pixelGrid{grid-template-columns:repeat(16, min(5.2vw,27px));grid-template-rows:repeat(16,min(5.2vw,27px));gap:2px}.pixel{width:min(5.2vw,27px);height:min(5.2vw,27px)}}
+</style>
+</head>
+<body>
+<header>
+  <h1><span>PIXCORE-16</span> STUDIO</h1>
+  <p>16 × 16 pixel painter · 256-bit frame builder · decimal converter</p>
+</header>
+<main>
+<section class="panel">
+  <h2>Pixel canvas</h2>
+  <p class="sub">Choose a colour, then click or drag across the grid.</p>
+  <div class="tools">
+    <button class="swatch active" id="greenTool" type="button"><i class="dot green"></i> Green · 1</button>
+    <button class="swatch" id="blackTool" type="button"><i class="dot black"></i> Black · 0</button>
+  </div>
+  <div class="grid-wrap"><div id="pixelGrid" aria-label="16 by 16 pixel canvas"></div></div>
+  <div class="controls">
+    <button id="clearBtn" type="button">Clear</button>
+    <button id="invertBtn" type="button">Invert</button>
+    <button id="randomBtn" type="button">Random</button>
+    <button id="downloadBtn" type="button">Export .px16</button>
+    <label class="file-label" for="loadFile">Load .px16</label><input class="hidden" id="loadFile" type="file" accept=".px16,.json,application/json">
+  </div>
+  <div class="legend">Green pixels are 1 · Black pixels are 0 · Each row is read left to right (leftmost pixel = most significant bit).</div>
+</section>
+<section class="panel">
+  <div class="rowhead"><h2>Row data</h2><span class="legend">16 rows × 16 bits</span></div>
+  <div class="modebar">
+    <button id="binaryMode" class="active" type="button">Binary → image</button>
+    <button id="decimalMode" type="button">Decimal → image</button>
+  </div>
+  <p class="sub" id="modeHelp">Edit a row's 16-bit binary value. The canvas updates instantly.</p>
+  <div class="rowlist" id="rowList"></div>
+  <div class="controls" style="margin-top:12px">
+    <button class="primary" id="copyDecimals" type="button">Copy 16 decimal numbers</button>
+    <button id="copyBinary" type="button">Copy all binary rows</button>
+  </div>
+  <div id="status" role="status" aria-live="polite"></div>
+</section>
+</main>
+<div class="footer">PIXCORE-16 Studio · Standalone browser app. Decimal row values range from 0 to 65535.</div>
+<script>
+(() => {
+  const SIZE=16, MAX=65535;
+  let bits=Array.from({length:SIZE},()=>Array(SIZE).fill(0));
+  let paintValue=1, mode='binary', drawing=false;
+  const grid=document.getElementById('pixelGrid'), rowList=document.getElementById('rowList'), status=document.getElementById('status');
+  const cells=[];
+  for(let r=0;r<SIZE;r++) for(let c=0;c<SIZE;c++){
+    const el=document.createElement('button'); el.type='button'; el.className='pixel'; el.setAttribute('aria-label',`Row ${r+1}, column ${c+1}, black`);
+    el.addEventListener('pointerdown',e=>{e.preventDefault();drawing=true;paint(r,c);});
+    el.addEventListener('pointerenter',()=>{if(drawing)paint(r,c);});
+    el.addEventListener('click',()=>paint(r,c));
+    grid.appendChild(el);cells.push(el);
+  }
+  window.addEventListener('pointerup',()=>drawing=false);
+  function toBinary(row){return row.join('');}
+  function toDecimal(row){return parseInt(toBinary(row),2);}
+  function fromBinary(s){return s.split('').map(Number);}
+  function render(){
+    bits.forEach((row,r)=>row.forEach((v,c)=>{const el=cells[r*SIZE+c];el.classList.toggle('on',!!v);el.setAttribute('aria-label',`Row ${r+1}, column ${c+1}, ${v?'green':'black'}`);}));
+    updateRows();
+  }
+  function paint(r,c){bits[r][c]=paintValue;const el=cells[r*SIZE+c];el.classList.toggle('on',!!paintValue);el.setAttribute('aria-label',`Row ${r+1}, column ${c+1}, ${paintValue?'green':'black'}`);updateRow(r);}
+  function updateRows(){
+    for(let r=0;r<SIZE;r++)updateRow(r);
+  }
+  function updateRow(r){
+    const bin=document.getElementById(`bin${r}`), dec=document.getElementById(`dec${r}`);
+    if(bin)bin.value=toBinary(bits[r]);
+    if(dec)dec.value=toDecimal(bits[r]);
+  }
+  function buildRows(){
+    rowList.innerHTML='';
+    for(let r=0;r<SIZE;r++){
+      const line=document.createElement('div');line.className='rowline';
+      const label=document.createElement('label');label.textContent=`ROW ${String(r+1).padStart(2,'0')}`;label.htmlFor=mode==='binary'?`bin${r}`:`dec${r}`;
+      const input=document.createElement('input');input.id=mode==='binary'?`bin${r}`:`dec${r}`;input.autocomplete='off';input.spellcheck=false;
+      if(mode==='binary'){
+        input.maxLength=16;input.inputMode='numeric';input.placeholder='16 bits';input.addEventListener('input',()=>{let clean=input.value.replace(/[^01]/g,'').slice(0,16);if(clean!==input.value)input.value=clean;bits[r]=clean.padStart(16,'0').split('').map(Number);renderPixelsOnly();});
+      }else{
+        input.className='decimal';input.type='number';input.min='0';input.max=String(MAX);input.step='1';input.placeholder='0–65535';
+        input.addEventListener('input',()=>{if(input.value==='')return;const n=Number(input.value);if(Number.isInteger(n)&&n>=0&&n<=MAX){bits[r]=n.toString(2).padStart(16,'0').split('').map(Number);renderPixelsOnly();}});
+        input.addEventListener('change',()=>{let n=Math.round(Number(input.value));if(!Number.isFinite(n))n=0;n=Math.max(0,Math.min(MAX,n));input.value=n;bits[r]=n.toString(2).padStart(16,'0').split('').map(Number);renderPixelsOnly();});
+      }
+      const dec=document.createElement('input');dec.id=`dec${r}`;dec.className='decimal';dec.readOnly=true;dec.setAttribute('aria-label',`Decimal value for row ${r+1}`);dec.value=toDecimal(bits[r]);
+      line.append(label,input,dec);rowList.appendChild(line);
+    }
+    updateRows();
+  }
+  function renderPixelsOnly(){bits.forEach((row,r)=>row.forEach((v,c)=>cells[r*SIZE+c].classList.toggle('on',!!v)));for(let r=0;r<SIZE;r++){const d=document.getElementById(`dec${r}`);if(d)d.value=toDecimal(bits[r]);}}
+  function setMode(next){mode=next;document.getElementById('binaryMode').classList.toggle('active',mode==='binary');document.getElementById('decimalMode').classList.toggle('active',mode==='decimal');document.getElementById('modeHelp').textContent=mode==='binary'?'Edit a row’s 16-bit binary value. The canvas updates instantly.':'Enter a decimal number from 0 to 65535 for each row. The canvas updates instantly.';buildRows();}
+  function notify(msg){status.textContent=msg;clearTimeout(notify.timer);notify.timer=setTimeout(()=>status.textContent='',2500);}
+  function copy(text){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(()=>notify('Copied to clipboard!')).catch(()=>fallbackCopy(text));}else fallbackCopy(text);}
+  function fallbackCopy(text){const t=document.createElement('textarea');t.value=text;document.body.appendChild(t);t.select();try{document.execCommand('copy');notify('Copied to clipboard!');}catch(e){notify('Copy failed — select and copy manually.');}t.remove();}
+  document.getElementById('greenTool').onclick=()=>setPaint(1);
+  document.getElementById('blackTool').onclick=()=>setPaint(0);
+  function setPaint(v){paintValue=v;document.getElementById('greenTool').classList.toggle('active',v===1);document.getElementById('blackTool').classList.toggle('active',v===0);}
+  document.getElementById('clearBtn').onclick=()=>{bits=Array.from({length:SIZE},()=>Array(SIZE).fill(0));render();notify('Canvas cleared.');};
+  document.getElementById('invertBtn').onclick=()=>{bits=bits.map(row=>row.map(v=>1-v));render();notify('Colours inverted.');};
+  document.getElementById('randomBtn').onclick=()=>{bits=bits.map(row=>row.map(()=>Math.random()<.5?0:1));render();notify('Random 16×16 image generated.');};
+  document.getElementById('binaryMode').onclick=()=>setMode('binary');
+  document.getElementById('decimalMode').onclick=()=>setMode('decimal');
+  document.getElementById('copyDecimals').onclick=()=>copy(bits.map(toDecimal).join('\n'));
+  document.getElementById('copyBinary').onclick=()=>copy(bits.map(toBinary).join('\n'));
+  document.getElementById('downloadBtn').onclick=()=>{const data={format:'PIXCORE-16',version:1,width:16,height:16,rows:bits.map(toDecimal)};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='pixcore-16-image.px16';a.click();URL.revokeObjectURL(a.href);notify('Image exported.');};
+  document.getElementById('loadFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const obj=JSON.parse(await f.text());let rows=Array.isArray(obj)?obj:obj.rows;if(!Array.isArray(rows)||rows.length!==16)throw Error('Expected 16 row values.');const next=rows.map(n=>{n=Number(n);if(!Number.isInteger(n)||n<0||n>MAX)throw Error('Each row must be an integer from 0 to 65535.');return n.toString(2).padStart(16,'0').split('').map(Number);});bits=next;render();notify('Image loaded!');}catch(err){notify('Could not load file: '+err.message);}e.target.value='';};
+  buildRows();render();
+})();
+</script>
+</body>
+</html>
